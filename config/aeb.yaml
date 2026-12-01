@@ -1,0 +1,74 @@
+# AEB configuration — shared by the CARLA runner and the kinematic validation sim.
+
+camera:
+  width: 1280
+  height: 720
+  fov_deg: 90.0
+  mount_x: 1.6        # m, forward from vehicle origin
+  mount_height: 1.4   # m, above ground
+  pitch_deg: 0.0
+  bumper_offset: 0.8  # m, camera -> front bumper (AEB acts on bumper-to-target gap)
+
+perception:
+  model: yolov8n.pt          # pretrained COCO weights, downloaded by ultralytics on first run
+  confidence: 0.35
+  iou: 0.5
+  device: cpu                # "cpu", "0" for first CUDA GPU
+  # COCO classes relevant for AEB, with typical real-world heights (m) for range estimation
+  classes:
+    person:     1.70
+    bicycle:    1.60
+    car:        1.50
+    motorcycle: 1.50
+    bus:        3.20
+    truck:      3.00
+  range_method: fused        # ground_plane | known_height | fused (inverse-variance)
+  pixel_sigma: 1.5           # px, assumed bbox edge noise of the detector
+  height_rel_sigma: 0.08     # relative spread of real object heights around the class prior
+  pitch_sigma_deg: 0.3       # camera pitch uncertainty (road slope, vehicle pitch)
+  # Nose-dive compensation: estimated camera pitch per m/s^2 of ego deceleration.
+  # Set to 0.0 to disable (see validation report, "pitch compensation" ablation).
+  pitch_comp_deg_per_mps2: 0.13
+  max_range: 80.0            # m, ignore detections beyond this
+
+tracker:
+  accel_sigma: 0.5           # m/s^2, residual acceleration noise on range rate
+  jerk_sigma: 6.0            # m/s^3, how fast the target's own acceleration may change
+  lateral_accel_sigma: 1.5   # m/s^2
+  gate_sigma: 4.0            # association gate in standard deviations
+  max_missed: 5              # frames before a confirmed track is dropped
+  min_hits: 3                # consecutive hits to confirm (single-frame clutter suppression)
+
+aeb:
+  ego_half_width: 0.95       # m
+  path_margin: 0.40          # m, added to half width for the in-path corridor
+  ttc_warning: 2.6           # s  -> FCW (forward collision warning)
+  ttc_partial: 1.6           # s  -> partial braking
+  ttc_full: 0.9              # s  -> full braking
+  partial_brake: 0.4         # normalized brake command [0..1]
+  full_brake: 1.0
+  min_speed: 2.0             # m/s, AEB inactive below this ego speed
+  release_closing_speed: 0.5 # m/s, braking is latched until relative motion is (almost) stopped
+  standstill_hold: 1.0       # s, hold brake after standstill
+  # Required-deceleration check (catches high closing speed where TTC alone reacts late)
+  max_decel: 9.0             # m/s^2, assumed achievable on dry asphalt
+  decel_full_ratio: 0.8      # full brake when required decel > ratio * max_decel
+  standstill_gap: 1.0        # m, target stopping gap
+  system_delay: 0.25         # s, latency + brake build-up, subtracted from the available distance
+  # A track may trigger the AEB only once its closing speed is known to within
+  # max(max_rate_sigma, max_rate_sigma_rel * closing_speed), i.e. TTC error <~ 15 %.
+  max_rate_sigma: 2.5        # m/s
+  max_rate_sigma_rel: 0.15
+  min_crossing_speed: 0.4    # m/s, lateral speed needed to predict a path crossing
+  min_lead_decel: 1.0        # m/s^2, target counts as "braking" above this (and 2 sigma)
+
+sim:
+  dt: 0.05                   # s (20 Hz, same as CARLA fixed_delta_seconds)
+  latency_frames: 2          # camera + inference latency, in frames
+  brake_rise_time: 0.25      # s, 0 -> full decel ramp (brake system jerk limit)
+  bbox_noise_px: 1.5         # 1-sigma pixel noise on each bounding-box edge
+  height_spread: 0.08        # 1-sigma relative deviation of true object height from class prior
+  pitch_per_decel_deg: 0.15  # nose-down pitch per m/s^2 of braking (biases ground-plane range)
+  detection_prob: 0.92       # per-frame detection probability
+  false_positive_rate: 0.02  # ghost detections per frame (single-frame clutter)
+  max_time: 12.0             # s, scenario timeout

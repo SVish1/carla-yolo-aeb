@@ -1,0 +1,6 @@
+# Lightweight set for CI: no torch / ultralytics / carla needed
+numpy>=1.24
+pyyaml>=6.0
+matplotlib>=3.7
+opencv-python-headless>=4.8
+pytest>=7.4

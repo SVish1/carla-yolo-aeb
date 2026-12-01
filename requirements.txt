@@ -1,0 +1,12 @@
+# Core (AEB logic, kinematic validation, tests)
+numpy>=1.24
+pyyaml>=6.0
+matplotlib>=3.7
+opencv-python>=4.8
+pytest>=7.4
+
+# Camera perception (pretrained YOLO)
+ultralytics>=8.1
+
+# CARLA client: install the wheel that matches your CARLA server, e.g.
+#   pip install carla==0.9.16

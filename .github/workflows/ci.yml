@@ -1,0 +1,28 @@
+name: tests-and-validation
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements-ci.txt
+      - name: Unit and scenario tests
+        run: pytest -q
+      - name: Scenario validation (acceptance gate)
+        run: python scripts/validate.py --runs 10
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: validation-report
+          path: |
+            docs/validation_report.md
+            docs/img/
+            results/sim/
