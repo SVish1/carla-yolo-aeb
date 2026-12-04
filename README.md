@@ -1,4 +1,4 @@
-# Camera-based AEB with YOLO, validated in CARLA
+# Camera-based AEB with YOLO: scenario validation, real-camera tests and a CARLA runner
 
 Autonomous Emergency Braking (AEB) driven by a single front camera:
 a pretrained **YOLO** detector finds cars and pedestrians, a **monocular range
@@ -8,9 +8,12 @@ forward-collision warning, partial braking and full braking.
 
 The function is validated **scenario by scenario** against Euro NCAP-style test
 cases (car-to-car rear, braking lead vehicle, crossing pedestrians, false-positive
-checks): in closed loop in **CARLA** with real YOLO inference, and in a
-GPU-free kinematic simulation that runs 3,000 randomised test runs in about 30 seconds and
-gates every commit in CI.
+checks) in a GPU-free kinematic simulation that runs 3,000 randomised test runs in
+about 30 seconds and gates every commit in CI. The perception chain was also tested
+on **real camera data** (laptop webcam and dashcam video), see
+[Real-camera tests](#real-camera-tests-webcam-and-dashcam). A closed-loop runner for
+**CARLA** with real YOLO inference is included; CARLA results are not committed yet
+(see [Status of the CARLA runs](#status-of-the-carla-runs)).
 
 ![Example runs](docs/img/timeseries.png)
 
@@ -94,6 +97,11 @@ The kinematic sim replaces only the image + YOLO step with a synthetic camera
 detections, ghost detections, latency, object-height spread and braking pitch).
 Range estimation, tracking and the AEB logic are the exact code that runs in CARLA.
 
+> If ROS 2 is sourced in your shell, pytest can fail with
+> `ModuleNotFoundError: No module named 'lark'` because it auto-loads ROS's
+> `launch_testing` plugin. This project does not need ROS: run `unset PYTHONPATH`
+> (or add that line to `.venv/bin/activate`) before `pytest`.
+
 ### 2. YOLO on a webcam or dashcam video
 
 ```bash
@@ -101,6 +109,14 @@ pip install -r requirements.txt
 python scripts/webcam_demo.py --fov 70 --height 1.0 --demo-aeb      # walk towards the camera
 python scripts/webcam_demo.py --source dashcam.mp4 --ego-speed 13.9 --fov 100 --height 1.3
 ```
+
+Notes from running it:
+
+- WSL and VirtualBox usually do not see the laptop webcam (`/dev/video*` is empty).
+  Run the demo on the Windows side instead (e.g. in a conda env with Python 3.10).
+- `--ego-speed` must match the video. A car standing at a red light run with
+  `--ego-speed 13.9` turns every crossing pedestrian into a collision course.
+- `--fov` and `--height` must match the camera, otherwise all ranges scale wrongly.
 
 ### 3. Closed loop in CARLA
 
@@ -119,11 +135,32 @@ python -m carla_runner.run_carla --scenario CCRs_50 --record
 python -m carla_runner.run_carla --suite --weather ClearNoon WetCloudyNoon HardRainNoon ClearNight
 ```
 
+#### Status of the CARLA runs
+
+The runner and the scenario definitions are in this repository, but CARLA results
+are **not committed yet**. CARLA needs an NVIDIA GPU with at least 6 GB of VRAM and
+about 16 GB of RAM, so the suite is planned on a cloud GPU instance. Until
+`results/carla/summary.csv` exists, all numbers in this README come from the
+kinematic validation and the real-camera tests.
+
 Per run, the runner writes `results/carla/<scenario>_<weather>_frames.csv` with ground
 truth vs. estimated gap, lateral offset, closing speed and TTC, an optional MP4 with
 the overlay, and one row in `results/carla/summary.csv` using the same pass/fail
 rules as the sim. Weather presets turn the CARLA runs into a perception robustness
 test (rain, night) that the synthetic camera cannot cover.
+
+## Real-camera tests (webcam and dashcam)
+
+The full chain (YOLO, range estimation, tracker, AEB state machine) was run on
+real images with `scripts/webcam_demo.py` on a Windows laptop, CPU only.
+
+| Test | Setup | Observation |
+|---|---|---|
+| Webcam, person walking towards the camera | `--fov 70 --height 1.0 --demo-aeb` | Person detected reliably at about 14 FPS on CPU; TTC appears on approach and the state goes from OFF to FCW and partial braking |
+| Webcam, person very close (upper body only) | same | Range clearly overestimated (1.7 m shown for well under 1 m): the box is cut off by the image border, so neither the ground-plane nor the known-height method is valid |
+| Webcam, full body in view | same | Range in the plausible region (2.1 m shown); not measured against ground truth |
+| Dashcam video, city traffic at a red light | `--fov 100 --height 1.3` | Persons, cars, trucks, motorcycles and bicycles detected; with a wrong `--ego-speed` (50 km/h while standing) the logic triggers false full braking |
+| Wide-angle dashcam video | `--fov 100 --height 1.25 --ego-speed 10` | False detection: the car's A-pillar was detected as a person filling the frame |
 
 ## Scenarios
 
@@ -158,8 +195,15 @@ docs/                generated validation report and plots
 - Straight, flat road and one target per scenario. Curved roads need a path
   prediction from yaw rate instead of a straight corridor.
 - The synthetic camera models detector *statistics*, not its real failure modes;
-  CARLA runs with real YOLO under different weather close that gap.
-- Next: evaluate YOLO range accuracy against CARLA ground truth per weather preset,
+  CARLA runs with real YOLO under different weather are planned to close that gap.
+- Monocular range is only valid when the whole object is in the image. Boxes that
+  touch the image border (person close to the camera, truncated vehicles) should be
+  flagged as unreliable and excluded from braking decisions.
+- Parts of the ego vehicle (A-pillar, bonnet, dashboard) can be detected as objects
+  in wide-angle dashcam footage. A static mask for the ego-vehicle region would
+  remove these false detections.
+- Next: run the CARLA suite on a GPU instance and commit `results/carla`,
+  evaluate YOLO range accuracy against CARLA ground truth per weather preset,
   fine-tune the detector on CARLA images, add a radar/camera fusion variant,
   and drive scenarios through OpenSCENARIO / ScenarioRunner.
 
