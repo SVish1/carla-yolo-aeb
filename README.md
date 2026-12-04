@@ -90,6 +90,13 @@ I ran the whole chain (YOLO, range, tracker, AEB logic) on real images with
 | Dashcam video, city traffic at a red light | `--fov 100 --height 1.3` | People, cars, trucks, motorcycles and bicycles were detected. I first ran it with the wrong `--ego-speed` (50 km/h while the car was standing), and it braked for every crossing pedestrian |
 | Wide-angle dashcam video | `--fov 100 --height 1.25 --ego-speed 10` | YOLO detected the car's own A-pillar as a person filling the frame |
 
+![YOLO on a dashcam video](docs/img/dashcam_demo.gif)
+
+This is the red-light run from the table. The boxes show what YOLO detects in each frame.
+The red bar at the top is the false full braking: I ran it with `--ego-speed 13.9` while the
+car in the video was standing at the light, so every pedestrian crossing in front of it
+looked like a collision course.
+
 ## Running it yourself
 
 ### 1. Validation without a GPU (any laptop, also WSL)
