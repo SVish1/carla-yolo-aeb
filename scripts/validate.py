@@ -317,8 +317,9 @@ def write_report(summary, runs, problems, bins, rerr, cfg, path):
     L.append("")
     L.append("## Limitations\n")
     L.append("- The synthetic camera reproduces *geometry and noise statistics* of a detector, not "
-             "its real failure modes (occlusion, unusual poses, rain on the lens). Those are covered "
-             "by the CARLA runs with real YOLO inference (`carla_runner/`).\n"
+             "its real failure modes (occlusion, unusual poses, rain on the lens). The CARLA runner "
+             "with real YOLO inference (`carla_runner/`) is meant to cover them; CARLA results are "
+             "not committed yet.\n"
              "- Flat road, straight lane, single target per scenario.\n"
              "- Brake model: first-order ramp to 9 m/s²; no ABS or tyre model.\n"
              "- Scenario parameters follow the spirit of the Euro NCAP AEB protocols but are not "

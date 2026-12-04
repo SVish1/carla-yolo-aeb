@@ -75,7 +75,7 @@ Dashed lines: TTC thresholds for warning (2.6 s), partial (1.6 s) and full braki
 
 ## Limitations
 
-- The synthetic camera reproduces *geometry and noise statistics* of a detector, not its real failure modes (occlusion, unusual poses, rain on the lens). Those are covered by the CARLA runs with real YOLO inference (`carla_runner/`).
+- The synthetic camera reproduces *geometry and noise statistics* of a detector, not its real failure modes (occlusion, unusual poses, rain on the lens). The CARLA runner with real YOLO inference (`carla_runner/`) is meant to cover them; CARLA results are not committed yet.
 - Flat road, straight lane, single target per scenario.
 - Brake model: first-order ramp to 9 m/s²; no ABS or tyre model.
 - Scenario parameters follow the spirit of the Euro NCAP AEB protocols but are not a certified test.
