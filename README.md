@@ -97,6 +97,8 @@ The red bar at the top is the false full braking: I ran it with `--ego-speed 13.
 car in the video was standing at the light, so every pedestrian crossing in front of it
 looked like a collision course.
 
+Source video: a free dashcam clip from [Pexels](https://www.pexels.com/license/).
+
 ## Running it yourself
 
 ### 1. Validation without a GPU (any laptop, also WSL)
